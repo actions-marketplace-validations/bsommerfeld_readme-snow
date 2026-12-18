@@ -5,6 +5,8 @@
   </picture>
 </a>
 
+Transparent snowfall follows the GitHub theme on desktop and mobile. Rerun the workflow to refresh existing images.
+
 **[Install README Snow](https://bsommerfeld.github.io/readme-snow/)**
 
 <details>

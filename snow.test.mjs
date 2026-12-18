@@ -91,6 +91,10 @@ test('installs once and animates a second README as an embedded image at both wi
       return img.naturalWidth
     })
     assert.equal(actual, width)
+    const generated = await readFile(join(dir, '.github/readme-snow', width === 884 ? 'desktop.svg' : 'mobile.svg'), 'utf8')
+    assert.doesNotMatch(generated, /#night|id="night"/)
+    assert.match(generated, /<image class="light"/)
+    assert.match(generated, /<image class="dark"/)
     const before = await page.screenshot()
     await page.waitForTimeout(450)
     assert.ok(!before.equals(await page.screenshot()), 'Expected moving flakes')
@@ -194,5 +198,31 @@ test('the installed SVG anchors a small hat to the first linked circular image o
     const x = Number(match[1])
     assert.ok(x > width / 2 - 145 && x < width / 2 - 50)
     assert.doesNotMatch(await svg('-2'), /id="velvet"/)
+  }
+})
+
+test('transparent SVGs follow the embedding theme even when the OS differs', async t => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ reducedMotion: 'reduce' })
+  for (const [width, name] of [[884, 'desktop'], [414, 'mobile']]) {
+    const url = new URL('./examples/.github/readme-snow/' + name + '.svg', import.meta.url)
+    const svg = await readFile(url)
+    await page.setViewportSize({ width, height: 140 })
+    await page.setContent('<body style="margin:0"><img src="data:image/svg+xml;base64,' + svg.toString('base64') + '">')
+    await page.evaluate(() => document.images[0].decode())
+    for (const scheme of ['dark', 'light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme === 'light' ? 'dark' : 'light' })
+      await page.evaluate(value => { document.body.style.colorScheme = value }, scheme)
+      const png = await page.screenshot({ omitBackground: true })
+      const pixels = await sharp(png).ensureAlpha().raw().toBuffer()
+      let clear = 0, ink = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (!pixels[i + 3]) clear++
+        if (pixels[i + 3] > 240 && (scheme === 'dark' ? pixels[i] > 170 : pixels[i] < 80)) ink++
+      }
+      assert.ok(clear > width * 140 * .55, name + ' should have transparent margins')
+      assert.ok(ink > 700, name + ' should have contrasting title ink in ' + scheme)
+    }
   }
 })

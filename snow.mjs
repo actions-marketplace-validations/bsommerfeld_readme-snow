@@ -40,16 +40,16 @@ function snowBanks(edges, random) {
     const underside = points.slice().reverse().map(([x, y]) => [x, round(y + .35 + random() * .85)])
     const path = [...cap, ...underside].map(p => p.join(',')).join(' ')
     banks += `<polygon points="${path}" fill="url(#ice)"/>`
-    banks += `<polyline points="${cap.join(' ')}" fill="none" stroke="#f8fdff" stroke-width=".85"/>`
+    banks += `<polyline points="${cap.join(' ')}" fill="none" stroke="var(--rim)" stroke-width=".85"/>`
     // Grains and individual flakes that land, linger and blend into the bank.
     for (let i = 2; i < cap.length - 1; i += 3 + Math.floor(random() * 6)) {
       const [x, y] = cap[i]
-      banks += `<circle cx="${x}" cy="${y}" r="${round(.4 + random() * .85)}" fill="white"/>`
+      banks += `<circle cx="${x}" cy="${y}" r="${round(.4 + random() * .85)}" fill="var(--rim)"/>`
     }
     for (let i = Math.floor(random() * 40); i < cap.length; i += 50 + Math.floor(random() * 65)) {
       const [x, y] = cap[i]
       const duration = round(4 + random() * 3)
-      arrivals += `<circle cx="${x}" cy="${y}" r="${round(.95 + random() * .8)}" fill="white" style="animation:land${i % 3} ${duration}s linear -${round(random() * duration)}s infinite"/>`
+      arrivals += `<circle cx="${x}" cy="${y}" r="${round(.95 + random() * .8)}" fill="var(--rim)" style="animation:land${i % 3} ${duration}s linear -${round(random() * duration)}s infinite"/>`
     }
   }
   return { banks, arrivals }
@@ -83,7 +83,7 @@ export function snowSvg(width, height, content, edges, { top = 0, bottom = heigh
       const opacity = round([.2, .53, .36][layer] * (.5 + random()))
       dots += `<circle cx="${x}" cy="${y}" r="${radius}" opacity="${opacity}"/>`
     }
-    const fill = ['#bfd9f3', '#f7fdff', 'url(#soft)'][layer]
+    const fill = ['var(--far)', 'var(--near)', 'url(#soft)'][layer]
     let stream = `<g fill="${fill}" style="animation:${id} ${round(pitch / velocity)}s linear -${field}s infinite"><defs><g id="${id}">${dots}</g></defs>`
     for (let y = (Math.floor(top / pitch) - 2) * pitch; y <= bottom + 6; y += pitch) {
       stream += `<use xlink:href="#${id}" y="${y}"/>`
@@ -104,9 +104,6 @@ export function snowSvg(width, height, content, edges, { top = 0, bottom = heigh
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${bottom - top}" viewBox="0 ${top} ${width} ${bottom - top}">
 <defs>
-  <linearGradient id="night" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 800)">
-    <stop stop-color="#142d47"/><stop offset="1" stop-color="#091322"/>
-  </linearGradient>
   <linearGradient id="ice" x2="0" y2="100%">
     <stop stop-color="white"/><stop offset=".6" stop-color="#deeffc"/><stop offset="1" stop-color="#88b3d6"/>
   </linearGradient>
@@ -116,10 +113,19 @@ export function snowSvg(width, height, content, edges, { top = 0, bottom = heigh
 </defs>
 <style>
 ${css}
-.still{display:none}
+:root{--far:#bfd9f3;--near:#f7fdff;--rim:#f8fdff}
+.still,.light{display:none}
+@media (prefers-color-scheme:light){
+  :root{--far:#729bc0;--near:#6595bb;--rim:#82b0d1}
+  .light{display:inline}
+  .dark{display:none}
+  #ice stop:first-child{stop-color:#deeffb}
+  #ice stop:nth-child(2){stop-color:#b4d7f0}
+  #ice stop:last-child{stop-color:#6797bc}
+  #soft stop{stop-color:#6295c2}
+}
 @media (prefers-reduced-motion:reduce){g,circle{animation:none!important}.motion{display:none}.still{display:inline}}
 </style>
-<rect width="100%" height="${height}" fill="url(#night)"/>
 ${background}
 ${content}
 ${banks}

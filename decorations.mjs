@@ -34,7 +34,6 @@ export function movingImage(box, item, id) {
   const bounds = `x="${x}" y="${y}" width="${width}" height="${height}"`
   return `<clipPath id="frame${id}"><rect ${bounds} rx="${radius}"/></clipPath>
   <g clip-path="url(#frame${id})">
-    ${radius ? `<rect ${bounds} fill="#e6f2fc"/>` : ''}
     <image class="motion" ${bounds} xlink:href="${item.animation}"/>
     <image class="still" ${bounds} xlink:href="${item.poster}"/>
   </g>`
@@ -83,7 +82,6 @@ export function imageCorner(index) {
   const slope = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI
   // The unrotated brim already slopes up by 14 degrees.
   const angle = Math.max(-35, Math.min(14, slope + 14))
-  img.style.backgroundColor = 'transparent'
   const minY = Math.min(...rim.map(p => p[1]))
   // Split at transparent gaps instead of connecting separate shapes with snow.
   const ledges = []

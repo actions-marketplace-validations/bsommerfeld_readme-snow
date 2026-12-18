@@ -1,4 +1,4 @@
-import { readFile, mkdir, writeFile, unlink, rename } from 'node:fs/promises'
+import { readFile, realpath, mkdir, writeFile, unlink, rename } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -15,7 +15,7 @@ const install = args.includes('--install')
 const paths = args.filter(arg => arg !== '--install')
 if (paths.length > 1 || paths[0]?.startsWith('-')) throw Error('Usage: node build.mjs [README.md] [--install]')
 const input = resolve(paths[0] || join(process.cwd(), 'README.md'))
-const root = dirname(input)
+const root = await realpath(dirname(input))
 const output = join(root, '.github/readme-snow')
 const original = await readFile(input, 'utf8')
 const markdown = source(original)
@@ -41,7 +41,7 @@ for (const [family, name, weight] of [
 if (hatSize !== 'off') css += 'body { padding-top: ' + (hatSize === 'large' ? 64 : 48) + 'px }'
 
 async function render(browser, width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: scale })
+  const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: scale, colorScheme: 'dark' })
   await page.route('**/*', route => route.abort())
   await page.setContent(`<!doctype html><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
@@ -107,7 +107,7 @@ async function render(browser, width) {
     const { tag, left, top, width: w, height: h } = box
     if (w < 8 || h < 1) continue
     if (corner && tag === 'img' && left === Math.floor(first.x) && top === Math.floor(first.y)) {
-      // A straight ledge and an opaque poster would fill the transparent corners.
+      // Follow the silhouette instead of drawing a straight ledge across the image.
       const moving = media.find(box => box.x === first.x && box.y === first.y)
       if (moving) moving.radius = 0
       for (const points of corner.ledges) {
@@ -149,18 +149,26 @@ async function render(browser, width) {
       x >= first.x - 3 && x <= first.x + 25 && y >= first.y - 3 && y <= first.y + 22)
     hat = santaHat(hatSize, ink?.[0] ?? first.x, ink?.[1] ?? first.y, width, corner)
   }
+  // Both palettes share layout, snow, and animated media. Changing only the
+  // colors keeps section links and the existing desktop/mobile filenames intact.
   for (const [i, section] of sections.entries()) {
     const top = section.top
     const bottom = sections[i + 1]?.top ?? height
     let content = ''
     for (let y = top; y < bottom; y += 1800) {
       const h = Math.min(1800, bottom - y)
-      const png = await page.screenshot({
-        fullPage: true, omitBackground: true, clip: { x: 0, y, width, height: h }
-      })
-      const webp = await sharp(png).webp({ quality: 94, alphaQuality: 100, effort: 5 }).toBuffer()
-      content += `<image x="0" y="${y}" width="${width}" height="${h}" xlink:href="data:image/webp;base64,${webp.toString('base64')}"/>
-`
+      const capture = async colorScheme => {
+        await page.emulateMedia({ colorScheme })
+        const png = await page.screenshot({
+          fullPage: true, omitBackground: true, clip: { x: 0, y, width, height: h }
+        })
+        return sharp(png).webp({ quality: 94, alphaQuality: 100, effort: 5 }).toBuffer()
+      }
+      const image = (data, theme) =>
+        `<image${theme ? ` class="${theme}"` : ''} x="0" y="${y}" width="${width}" height="${h}" xlink:href="data:image/webp;base64,${data.toString('base64')}"/>\n`
+      const dark = await capture('dark')
+      const light = await capture('light')
+      content += dark.equals(light) ? image(dark) : image(dark, 'dark') + image(light, 'light')
     }
     for (const [id, box] of media.entries()) {
       if (box.y < bottom && box.y + box.height > top) content += movingImage(box, animations[box.index], id)
