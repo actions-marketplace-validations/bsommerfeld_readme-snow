@@ -1,7 +1,4 @@
-<picture>
-  <source media="(max-width: 640px)" srcset=".github/readme-snow/mobile.svg">
-  <img src=".github/readme-snow/desktop.svg" width="100%" alt="README with animated snowfall">
-</picture>
+<a href="#user-content-readme-snow"><picture><source media="(max-width: 640px)" srcset=".github/readme-snow/mobile.svg"><img src=".github/readme-snow/desktop.svg" width="100%" align="top" alt="README with animated snowfall"></picture></a>
 
 <details>
 <summary>Original README.md</summary>
@@ -15,6 +12,7 @@
   with:
     show-original: true
     original-label: Original README.md
+    santa-hat: small  # off, small, large
 ```
 
 <!-- readme-snow:end -->

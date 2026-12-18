@@ -55,7 +55,7 @@ function snowBanks(edges, random) {
   return { banks, arrivals }
 }
 
-export function snowSvg(width, height, content, edges) {
+export function snowSvg(width, height, content, edges, { top = 0, bottom = height, hat = '' } = {}) {
   const random = randomSequence(24012)
   const { banks, arrivals } = snowBanks(edges, random)
   let css = '', background = '', foreground = ''
@@ -85,7 +85,7 @@ export function snowSvg(width, height, content, edges) {
     }
     const fill = ['#bfd9f3', '#f7fdff', 'url(#soft)'][layer]
     let stream = `<g fill="${fill}" style="animation:${id} ${round(pitch / velocity)}s linear -${field}s infinite"><defs><g id="${id}">${dots}</g></defs>`
-    for (let y = -pitch; y <= height; y += pitch) {
+    for (let y = (Math.floor(top / pitch) - 2) * pitch; y <= bottom + 6; y += pitch) {
       stream += `<use xlink:href="#${id}" y="${y}"/>`
     }
     stream += '</g>\n'
@@ -102,7 +102,7 @@ export function snowSvg(width, height, content, edges) {
       100% {opacity:0}
     }\n`
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${bottom - top}" viewBox="0 ${top} ${width} ${bottom - top}">
 <defs>
   <linearGradient id="night" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 800)">
     <stop stop-color="#142d47"/><stop offset="1" stop-color="#091322"/>
@@ -116,12 +116,14 @@ export function snowSvg(width, height, content, edges) {
 </defs>
 <style>
 ${css}
-@media (prefers-reduced-motion:reduce){g,circle{animation:none!important}}
+.still{display:none}
+@media (prefers-reduced-motion:reduce){g,circle{animation:none!important}.motion{display:none}.still{display:inline}}
 </style>
-<rect width="100%" height="100%" fill="url(#night)"/>
+<rect width="100%" height="${height}" fill="url(#night)"/>
 ${background}
 ${content}
 ${banks}
+${hat}
 ${arrivals}
 ${foreground}
 </svg>\n`

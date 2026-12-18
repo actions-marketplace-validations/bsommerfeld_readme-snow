@@ -21,7 +21,8 @@ if [[ -z "$SNOW_README" || "$SNOW_README" == /* || "$SNOW_README" == -* ||
 fi
 
 folder="$(dirname -- "$SNOW_README")/.github/readme-snow"
-for file in "$(dirname -- "$SNOW_README")/.github" "$folder" "$folder/desktop.svg" "$folder/mobile.svg"; do
+shopt -s nullglob
+for file in "$(dirname -- "$SNOW_README")/.github" "$folder" "$folder/desktop.svg" "$folder/mobile.svg" "$folder"/{desktop,mobile}-[0-9]*.svg; do
   if [[ -L "$file" ]]; then
     echo '::error::The image output path cannot contain symlinks.'
     exit 1
@@ -34,7 +35,8 @@ if [[ "$SNOW_PUSH" == false ]]; then
   exit 0
 fi
 
-git add -f -- "$SNOW_README" "$folder/desktop.svg" "$folder/mobile.svg"
+git add -f -- "$SNOW_README" "$folder/desktop.svg" "$folder/mobile.svg" "$folder"/{desktop,mobile}-[0-9]*.svg
+git add -u -- "$folder"
 if git diff --cached --quiet; then
   echo "The snowfall is already up to date."
   exit 0

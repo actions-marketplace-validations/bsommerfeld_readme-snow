@@ -1,7 +1,7 @@
-<a href="https://bsommerfeld.github.io/readme-snow/">
+<a href="#user-content-readme-snow">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/preview-mobile.svg">
-    <img src="docs/preview.svg" width="100%" alt="Install README Snow">
+    <img src="docs/preview.svg" width="100%" alt="View the README Snow workflow">
   </picture>
 </a>
 
@@ -17,6 +17,7 @@
   with:
     show-original: true
     original-label: Original README.md
+    santa-hat: small  # off, small, large
 ```
 
 [Full workflow](docs/workflow.yml)

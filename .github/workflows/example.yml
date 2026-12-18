@@ -10,3 +10,4 @@ jobs:
       - uses: bsommerfeld/readme-snow@v1
         with:
           readme: examples/README.md
+          santa-hat: small

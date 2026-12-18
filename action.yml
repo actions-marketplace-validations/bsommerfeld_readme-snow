@@ -15,6 +15,9 @@ inputs:
   original-label:
     description: Label for the expandable Markdown.
     default: Original README.md
+  santa-hat:
+    description: "Santa hat on the first element: off, small or large."
+    default: "off"
   push:
     description: Set to "false" to render and verify without committing.
     default: "true"
@@ -42,6 +45,7 @@ runs:
       working-directory: readme-snow-${{ github.run_id }}-${{ github.run_attempt }}
       env:
         SNOW_README: ${{ inputs.readme }}
+        SNOW_HAT: ${{ inputs.santa-hat }}
         SNOW_SHOW_ORIGINAL: ${{ inputs.show-original }}
         SNOW_ORIGINAL_LABEL: ${{ inputs.original-label }}
         SNOW_PUSH: ${{ inputs.push }}

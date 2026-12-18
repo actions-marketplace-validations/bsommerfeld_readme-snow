@@ -11,13 +11,20 @@ const end = '<!-- readme-snow:end -->'
 const hidden = '<!-- readme-snow:hidden\n'
 const defaultLabel = 'Original README.md'
 
-export function wrap(markdown, { showOriginal = true, label = defaultLabel } = {}) {
+function pictures(anchors) {
+  return anchors.map((anchor, i) => {
+    const suffix = i ? '-' + (i + 1) : ''
+    const img = '<picture><source media="(max-width: 640px)" srcset=".github/readme-snow/mobile' + suffix +
+      '.svg"><img src=".github/readme-snow/desktop' + suffix +
+      '.svg" width="100%" align="top" alt="README with animated snowfall"></picture>'
+    return anchor ? '<a href="#user-content-' + encodeURIComponent(anchor) + '">' + img + '</a>' : img
+  }).join('')
+}
+
+export function wrap(markdown, { showOriginal = true, label = defaultLabel, anchors = [''] } = {}) {
   const title = (label.trim() || defaultLabel).replace(/\s+/g, ' ')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-  const picture = `<picture>
-  <source media="(max-width: 640px)" srcset=".github/readme-snow/mobile.svg">
-  <img src=".github/readme-snow/desktop.svg" width="100%" alt="README with animated snowfall">
-</picture>`
+  const picture = pictures(showOriginal ? anchors : [''])
   // Leave Markdown editable even when hidden. Escape comment terminators
   // reversibly, including backslashes already present in the input.
   const body = showOriginal ? markdown :
@@ -51,7 +58,7 @@ export function installWrapper(input, options) {
   if (input === markdown) return next
   const before = input.slice(0, input.indexOf(start))
   const after = input.slice(input.lastIndexOf(end) + end.length)
-  const opening = before.match(/<picture>\s*<source [^>]+>\s*<img src="\.github\/readme-snow\/desktop\.svg"[^>]*>\s*<\/picture>\s*(<details>\s*<summary>.*<\/summary>\s*)?$/)
+  const opening = before.match(/(?:(?:<a href="#user-content-[^"]+">)?<picture>\s*<source [^>]+>\s*<img src="\.github\/readme-snow\/desktop(?:-\d+)?\.svg"[^>]*>\s*<\/picture>(?:<\/a>)?)+\s*(<details>\s*<summary>.*<\/summary>\s*)?$/)
   const closing = opening?.[1] ? after.match(/^\s*?<\/details>(?:\r?\n)?/) : after.match(/^(?:\r?\n)?/)
   if (!opening || !closing) throw Error('Unrecognized README Snow wrapper. Check the source markers.')
   return before.slice(0, opening.index) + next + after.slice(closing[0].length)
@@ -71,11 +78,22 @@ async function imageData(src, root) {
     if (relative(root, path).split(sep)[0] === '..') throw Error('Outside README folder')
     bytes = await readFile(path)
   }
-  // Freeze animated media on a reproducible frame. Full media remain in the Markdown.
+  // Measure a poster in Chromium, then add the moving image as a separate SVG layer.
   const info = await sharp(bytes).metadata()
-  if (info.format === 'svg') return 'data:image/svg+xml;base64,' + bytes.toString('base64')
+  if (info.format === 'svg') return { poster: 'data:image/svg+xml;base64,' + bytes.toString('base64') }
   const png = await sharp(bytes, { page: 0 }).rotate().resize({ width: 2000, withoutEnlargement: true }).png().toBuffer()
-  return 'data:image/png;base64,' + png.toString('base64')
+  const poster = 'data:image/png;base64,' + png.toString('base64')
+  if (!(info.pages > 1 && ['gif', 'webp'].includes(info.format))) return { poster }
+  try {
+    const width = Math.min(544, Math.floor(8000 / Math.sqrt(info.pages)))
+    const animation = await sharp(bytes, { animated: true })
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality: 76, effort: 2 }).toBuffer()
+    return { poster, animation: 'data:image/webp;base64,' + animation.toString('base64') }
+  } catch (error) {
+    console.warn('Using first frame only:', error.message)
+    return { poster }
+  }
 }
 
 export async function renderMarkdown(markdown, root) {
@@ -120,5 +138,10 @@ export async function renderMarkdown(markdown, root) {
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))
-  return { html, images: [...images] }
+  const animations = []
+  const posters = [...images].map(([src, item]) => {
+    const index = item?.animation ? animations.push(item) - 1 : -1
+    return [src, { poster: item?.poster, index }]
+  })
+  return { html, images: posters, animations }
 }

@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import sharp from 'sharp'
 import { chromium } from 'playwright'
 import { Marked } from 'marked'
 import { source, wrap, renderMarkdown, installWrapper } from './source.mjs'
@@ -73,10 +74,10 @@ test('installs once and animates a second README as an embedded image at both wi
   build({ SNOW_SHOW_ORIGINAL: 'false' })
   assert.equal(await readFile(file, 'utf8'), wrap(md, { showOriginal: false }))
   build({ SNOW_ORIGINAL_LABEL: 'Source' })
-  assert.equal(await readFile(file, 'utf8'), wrap(md, { label: 'Source' }))
+  assert.equal(await readFile(file, 'utf8'), wrap(md, { label: 'Source', anchors: ['ice'] }))
   build()
   const wrapped = await readFile(file, 'utf8')
-  assert.equal(wrapped, wrap(md))
+  assert.equal(wrapped, wrap(md, { anchors: ['ice'] }))
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage()
@@ -122,4 +123,36 @@ test('installer copies the documented workflow and opens the correct GitHub edit
   assert.equal(dest.pathname, '/example/library/new/trunk')
   assert.equal(dest.searchParams.get('filename'), '.github/workflows/readme-snow.yml')
   assert.equal(dest.searchParams.get('value'), workflow)
+})
+
+test('keeps animated media, links matching sections and switches the hat off cleanly', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'snow-animated-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'README.md')
+  const md = '# Ice\n\nTest\n\n## Demos\n\n![Loop](loop.gif)\n\n## Demos\n\nMore'
+  await writeFile(file, md)
+  const frame = value => Buffer.alloc(64 * 64 * 3, value)
+  await sharp(Buffer.concat([frame(40), frame(230)]), {
+    raw: { width: 64, height: 128, channels: 3, pageHeight: 64 }
+  }).gif({ delay: [120, 160], loop: 0 }).toFile(join(dir, 'loop.gif'))
+  const build = env => execFileSync(process.execPath, [fileURLToPath(new URL('./build.mjs', import.meta.url)), file, '--install'], { env: { ...process.env, ...env } })
+  const svg = name => readFile(join(dir, '.github/readme-snow', name + '.svg'), 'utf8')
+  build({ SNOW_HAT: 'large' })
+  const installed = await readFile(file, 'utf8')
+  assert.equal(installed, wrap(md, { anchors: ['ice', 'demos', 'demos-1'] }))
+  assert.equal(source(installed), md)
+  for (const width of ['desktop', 'mobile']) {
+    assert.match(await svg(width), /id="velvet"/)
+    const second = await svg(width + '-2')
+    assert.doesNotMatch(second, /id="velvet"/)
+    const encoded = second.match(/class="motion"[^>]+base64,([^"]+)/)[1]
+    const info = await sharp(Buffer.from(encoded, 'base64')).metadata()
+    assert.equal(info.pages, 2)
+    assert.deepEqual(info.delay, [120, 160])
+  }
+  build({ SNOW_HAT: 'off', SNOW_SHOW_ORIGINAL: 'false' })
+  assert.doesNotMatch(await svg('desktop'), /id="velvet"/)
+  assert.match(await svg('mobile'), /class="motion"/)
+  await assert.rejects(svg('desktop-2'), { code: 'ENOENT' })
+  assert.equal(await readFile(file, 'utf8'), wrap(md, { showOriginal: false }))
 })
