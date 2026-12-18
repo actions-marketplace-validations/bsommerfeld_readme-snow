@@ -16,6 +16,6 @@
     "sanitize-html": "2.19.0",
     "sharp": "0.35.6"
   },
-  "version": "1.1.1",
+  "version": "1.1.0",
   "license": "MIT"
 }

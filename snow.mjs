@@ -119,7 +119,7 @@ ${css}
 .still{display:none}
 @media (prefers-reduced-motion:reduce){g,circle{animation:none!important}.motion{display:none}.still{display:inline}}
 </style>
-<rect y="${top}" width="100%" height="${bottom - top}" fill="url(#night)"/>
+<rect width="100%" height="${height}" fill="url(#night)"/>
 ${background}
 ${content}
 ${banks}
