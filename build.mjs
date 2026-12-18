@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import GithubSlugger from 'github-slugger'
-import { santaHat, movingImage } from './decorations.mjs'
+import { santaHat, movingImage, imageCorner } from './decorations.mjs'
 import { renderMarkdown, source, installWrapper } from './source.mjs'
 import { snowSvg, trace } from './snow.mjs'
 
@@ -90,18 +90,31 @@ async function render(browser, width) {
       else if (el.matches?.('img,hr,pre,table,blockquote')) range.selectNode(el)
       else continue
       const rect = range.getClientRects()[0]
-      if (rect?.width) {
+      if (rect?.width && rect.height) {
         first = { x: rect.x, y: rect.y }
+        if (el.localName === 'img') first.image = [...document.images].indexOf(el)
         break
       }
     }
     return { height: Math.ceil(document.body.getBoundingClientRect().height), boxes, media, first }
   }, documentData)
 
+  const corner = hatSize !== 'off' && first?.image !== undefined
+    ? await page.evaluate(imageCorner, first.image)
+    : null
   const edges = []
   for (const box of boxes) {
     const { tag, left, top, width: w, height: h } = box
     if (w < 8 || h < 1) continue
+    if (corner && tag === 'img' && left === Math.floor(first.x) && top === Math.floor(first.y)) {
+      // A straight ledge and an opaque poster would fill the transparent corners.
+      const moving = media.find(box => box.x === first.x && box.y === first.y)
+      if (moving) moving.radius = 0
+      for (const points of corner.ledges) {
+        if (points.length >= 5) edges.push({ points, depth: 4 })
+      }
+      continue
+    }
     if (/^h[1-6]$/.test(tag)) {
       const png = await page.screenshot({
         fullPage: true, omitBackground: true, clip: { x: left, y: top, width: w, height: h }
@@ -134,7 +147,7 @@ async function render(browser, width) {
   if (first && hatSize !== 'off') {
     const ink = edges.flatMap(edge => edge.points).find(([x, y]) =>
       x >= first.x - 3 && x <= first.x + 25 && y >= first.y - 3 && y <= first.y + 22)
-    hat = santaHat(hatSize, ink?.[0] ?? first.x, ink?.[1] ?? first.y, width)
+    hat = santaHat(hatSize, ink?.[0] ?? first.x, ink?.[1] ?? first.y, width, corner)
   }
   for (const [i, section] of sections.entries()) {
     const top = section.top

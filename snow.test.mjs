@@ -156,3 +156,43 @@ test('keeps animated media, links matching sections and switches the hat off cle
   await assert.rejects(svg('desktop-2'), { code: 'ENOENT' })
   assert.equal(await readFile(file, 'utf8'), wrap(md, { showOriginal: false }))
 })
+
+test('the brim follows a centered transparent circle instead of the empty corner', async t => {
+  const { imageCorner } = await import('./decorations.mjs')
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 640, height: 480 } })
+  for (const shape of ['<circle cx="100" cy="100" r="96"/>', '<rect width="200" height="200"/>']) {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">' + shape + '</svg>'
+    await page.setContent('<body style="margin:0;text-align:center"><img src="data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64') + '"></body>')
+    await page.evaluate(() => document.images[0].decode())
+    const point = await page.evaluate(imageCorner, 0)
+    if (shape.startsWith('<rect')) {
+      assert.equal(point, null)
+      continue
+    }
+    assert.ok(point.x < 320 && point.y < 100 && point.angle < 0)
+    assert.ok(Math.abs(Math.hypot(point.x - 320, point.y - 100) - 96) < 2)
+  }
+})
+
+test('the installed SVG anchors a small hat to the first linked circular image only', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'snow-corner-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'README.md')
+  const md = '<p align="center"><a href="#"><img src="logo.svg" width="300"></a></p>\n\n## One\n\n## Two\n'
+  await writeFile(file, md)
+  await writeFile(join(dir, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="145"/></svg>')
+  execFileSync(process.execPath, [fileURLToPath(new URL('./build.mjs', import.meta.url)), file, '--install'], {
+    env: { ...process.env, SNOW_HAT: 'small' }
+  })
+  assert.equal(source(await readFile(file, 'utf8')), md)
+  for (const [name, width] of [['desktop', 884], ['mobile', 414]]) {
+    const svg = part => readFile(join(dir, '.github/readme-snow', name + part + '.svg'), 'utf8')
+    const match = (await svg('')).match(/translate\(([\d.]+) ([\d.]+)\) rotate\((-[\d.]+)\) scale\(0.49\)/)
+    assert.ok(match, 'Expected a tilted corner hat')
+    const x = Number(match[1])
+    assert.ok(x > width / 2 - 145 && x < width / 2 - 50)
+    assert.doesNotMatch(await svg('-2'), /id="velvet"/)
+  }
+})
