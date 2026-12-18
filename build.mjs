@@ -38,7 +38,7 @@ for (const [family, name, weight] of [
   css += `@font-face{font-family:${family};font-weight:${weight};src:url(data:font/woff2;base64,${data})}\n`
 }
 
-if (hatSize !== 'off') css += 'body { padding-top: ' + (hatSize === 'large' ? 64 : 48) + 'px }'
+if (hatSize === 'small') css += 'body { padding-top: 48px }'
 
 async function render(browser, width) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: scale })
@@ -85,13 +85,20 @@ async function render(browser, width) {
     let first
     while (walker.nextNode()) {
       const el = walker.currentNode
-      const range = document.createRange()
-      if (el.nodeType === Node.TEXT_NODE && el.textContent.trim()) range.selectNodeContents(el)
-      else if (el.matches?.('img,hr,pre,table,blockquote')) range.selectNode(el)
-      else continue
-      const rect = range.getClientRects()[0]
-      if (rect?.width) {
-        first = { x: rect.x, y: rect.y }
+      const text = el.nodeType === Node.TEXT_NODE
+      let rect
+      if (text && el.textContent.trim()) {
+        // The text range includes all styled spans, but excludes block padding.
+        const block = el.parentElement.closest('h1,h2,h3,h4,h5,h6,p,li,summary')
+        const range = document.createRange()
+        range.selectNodeContents(block ?? el)
+        rect = range.getBoundingClientRect()
+      } else if (el.matches?.('img,hr,pre,table,blockquote')) {
+        // Measure the rendered box even for centered, linked or animated images.
+        rect = el.getBoundingClientRect()
+      }
+      if (rect?.width > 0 && rect.height > 0) {
+        first = { x: rect.x, y: rect.y, width: rect.width, height: rect.height, text }
         break
       }
     }
@@ -130,11 +137,29 @@ async function render(browser, width) {
     }
   }
 
-  let hat = ''
+  let hat = { svg: '', top: 0 }
   if (first && hatSize !== 'off') {
-    const ink = edges.flatMap(edge => edge.points).find(([x, y]) =>
-      x >= first.x - 3 && x <= first.x + 25 && y >= first.y - 3 && y <= first.y + 22)
-    hat = santaHat(hatSize, ink?.[0] ?? first.x, ink?.[1] ?? first.y, width)
+    if (hatSize === 'small') {
+      const ink = edges.flatMap(edge => edge.points).find(([x, y]) =>
+        x >= first.x - 3 && x <= first.x + 25 && y >= first.y - 3 && y <= first.y + 22)
+      if (ink) [first.x, first.y] = ink
+    } else if (first.text) {
+      // Text rectangles include font ascent above the ink. Find the first
+      // painted row so that the brim touches lowercase and uppercase alike.
+      const x = Math.max(0, Math.floor(first.x))
+      const y = Math.max(0, Math.floor(first.y))
+      const clip = {
+        x, y, width: Math.min(width - x, Math.ceil(first.width)),
+        height: Math.min(80, height - y, Math.ceil(first.height))
+      }
+      if (clip.width > 0 && clip.height > 0) {
+        const png = await page.screenshot({ fullPage: true, omitBackground: true, clip })
+        const alpha = await sharp(png).ensureAlpha().extractChannel(3).raw().toBuffer()
+        const pixel = alpha.findIndex(value => value >= 128)
+        if (pixel >= 0) first.y = y + Math.floor(pixel / (clip.width * scale)) / scale
+      }
+    }
+    hat = santaHat(hatSize, first, width)
   }
   for (const [i, section] of sections.entries()) {
     const top = section.top
@@ -153,7 +178,9 @@ async function render(browser, width) {
       if (box.y < bottom && box.y + box.height > top) content += movingImage(box, animations[box.index], id)
     }
     const localEdges = edges.filter(({ points }) => points[0][1] >= top && points[0][1] < bottom)
-    section.svg = snowSvg(width, height, content, localEdges, { top, bottom, hat: i ? '' : hat })
+    section.svg = snowSvg(width, height, content, localEdges, {
+      top: i ? top : hat.top, bottom, hat: i ? '' : hat.svg
+    })
   }
   await page.close()
   return sections

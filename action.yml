@@ -16,7 +16,7 @@ inputs:
     description: Label for the expandable Markdown.
     default: Original README.md
   santa-hat:
-    description: "Santa hat on the first element: off, small or large."
+    description: "Santa hat: off, small (corner) or large (full width of the first element)."
     default: "off"
   push:
     description: Set to "false" to render and verify without committing.
