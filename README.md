@@ -1,0 +1,24 @@
+<a href="https://bsommerfeld.github.io/readme-snow/">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/preview-mobile.svg">
+    <img src="docs/preview.svg" width="100%" alt="Install README Snow">
+  </picture>
+</a>
+
+**[Install README Snow](https://bsommerfeld.github.io/readme-snow/)**
+
+<details>
+<summary>Original README.md</summary>
+
+# README Snow
+
+```yaml
+- uses: bsommerfeld/readme-snow@v1
+  with:
+    show-original: true
+    original-label: Original README.md
+```
+
+[Full workflow](docs/workflow.yml)
+
+</details>

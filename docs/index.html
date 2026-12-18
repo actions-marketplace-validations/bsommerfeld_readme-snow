@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Snowfall for your GitHub README.">
+  <title>README Snow for GitHub</title>
+  <style>
+    * { box-sizing:border-box }
+    :root { color-scheme:dark; font:16px/1.5 system-ui,sans-serif; color:#f0f7ff; background:#08121f }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% 0%,#16324d,transparent 70%) }
+    main { width:min(760px,92vw); margin:auto; padding:24px 0 42px }
+    header,form,header a { display:flex; align-items:center; gap:12px }
+    header { justify-content:space-between; margin-bottom:22px; color:#c8e5fd; font-size:14px; font-weight:600 }
+    header span { display:flex; align-items:center; gap:9px }
+    header svg { width:26px; height:26px; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; fill:none }
+    a,summary { color:#a4d8ff; text-underline-offset:4px; cursor:pointer }
+    header a { text-decoration:none }
+    a:hover,summary:hover { color:white }
+    picture,img { display:block; width:100% }
+    picture { overflow:hidden; border-radius:14px; border:1px solid #35516c; box-shadow:0 12px 40px #02070f44 }
+    section { padding:24px 2px 6px }
+    h1 { font-size:clamp(23px,4vw,30px); letter-spacing:-.04em; line-height:1.25; margin:0 0 8px }
+    p { margin:0 0 18px; color:#b5cbe0 }
+    label { display:block; font-size:14px; font-weight:600; margin-bottom:7px; color:#deedff }
+    input,button { border-radius:9px; font:inherit; min-height:49px; padding:10px 15px }
+    input { flex:1; min-width:0; background:#06111e; border:1px solid #4a6682; width:100% }
+    input::placeholder { color:#839cb7 }
+    button { border:0; color:#061828; background:#a7e1ff; font-weight:700; cursor:pointer }
+    button:hover { background:#d2f3ff }
+    button:disabled { opacity:.62; cursor:progress }
+    :focus-visible { outline:3px solid #fefefe; outline-offset:3px }
+    details { margin-top:12px; border-top:1px solid #31495f; padding:16px 2px; font-size:14px }
+    details p { margin:14px 0 }
+    pre { overflow:auto; background:#04101f; padding:16px; border-radius:9px; font-size:13px }
+    #status { color:#d5ecff; margin:14px 0 0; font-size:15px }
+    #status:empty { display:none }
+    #branchField { margin-top:12px }
+    #copy { font-size:14px; min-height:40px }
+    @media(max-width:600px) {
+      main { padding:16px 0 28px }
+      header { margin-bottom:16px }
+      form { align-items:stretch; flex-direction:column; gap:9px }
+      section { padding-top:20px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M14 1v26M10 4l4 4 4-4M10 24l4-4 4 4M3 7l22 14M3 12l5-2-1-5M21 23l-1-5 5-2M3 21 25 7M7 23l1-5-5-2M25 12l-5-2 1-5"/></svg>README Snow</span>
+      <a href="https://github.com/bsommerfeld/readme-snow">View on GitHub ↗</a>
+    </header>
+    <picture>
+      <source media="(max-width: 600px)" srcset="preview-mobile.svg">
+      <img src="preview.svg" alt="README Snow workflow with animated snowfall.">
+    </picture>
+    <section>
+      <h1>Install README Snow</h1>
+      <p>Paste if the editor is empty. Commit to your default branch.</p>
+      <label for="repo">GitHub repository</label>
+      <form id="install">
+        <input id="repo" required spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="owner/repo or GitHub URL">
+        <button id="submit">Copy &amp; open GitHub ↗</button>
+      </form>
+      <div id="branchField" hidden>
+        <label for="branch">Default branch</label>
+        <input id="branch" form="install" placeholder="main" autocapitalize="none" spellcheck="false">
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+    <details id="manual">
+      <summary>View workflow</summary>
+      <p><code>.github/workflows/readme-snow.yml</code></p>
+      <pre><code id="workflow">name: README Snow
+on:
+  push:
+    paths: [README.md, .github/workflows/readme-snow.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snow:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: bsommerfeld/readme-snow@v1
+        with:
+          show-original: true
+          original-label: Original README.md</code></pre>
+      <button id="copy" type="button">Copy workflow</button>
+    </details>
+  </main>
+  <script src="install.js"></script>
+</body>
+</html>

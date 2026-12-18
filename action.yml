@@ -1,0 +1,48 @@
+name: README Snow
+description: Snowfall for your GitHub README.
+author: Benjamin Sommerfeld
+branding:
+  icon: cloud-snow
+  color: blue
+
+inputs:
+  readme:
+    description: Markdown file to decorate, relative to the repository root.
+    default: README.md
+  show-original:
+    description: Show the expandable Markdown below the animation.
+    default: "true"
+  original-label:
+    description: Label for the expandable Markdown.
+    default: Original README.md
+  push:
+    description: Set to "false" to render and verify without committing.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Check out the target branch
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        path: readme-snow-${{ github.run_id }}-${{ github.run_attempt }}
+        persist-credentials: ${{ inputs.push == 'true' }}
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: 24
+        package-manager-cache: false
+    - name: Prepare the renderer
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+    - name: Render and update the README
+      shell: bash
+      working-directory: readme-snow-${{ github.run_id }}-${{ github.run_attempt }}
+      env:
+        SNOW_README: ${{ inputs.readme }}
+        SNOW_SHOW_ORIGINAL: ${{ inputs.show-original }}
+        SNOW_ORIGINAL_LABEL: ${{ inputs.original-label }}
+        SNOW_PUSH: ${{ inputs.push }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

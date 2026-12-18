@@ -1,0 +1,77 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  padding: 48px 42px 50px;
+  color: #d3e1ef;
+  font: 16px/1.63 Inter, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+body > :first-child { margin-top: 0 }
+body > :last-child { margin-bottom: 0 }
+h1,h2,h3,h4,h5,h6 {
+  font-weight: 700;
+  letter-spacing: -.032em;
+  color: #c7e5ff;
+  line-height: 1.24;
+  margin: 1.6em 0 .58em;
+  text-wrap: balance;
+}
+h1 { font-size: 48px; letter-spacing: -.045em; margin-bottom: .28em }
+h2 { font-size: 31px }
+h3 { font-size: 24px }
+h4 { font-size: 20px }
+h5,h6 { font-size: 17px }
+p,ul,ol,details { margin: 0 0 1.15em }
+h1 + p { font-size: 18px }
+strong { font-weight: 700; color: #f1f7fe }
+a, a strong { color: #83d6ff; text-decoration: none }
+blockquote {
+  margin: 1.55em 0;
+  background: #12263d;
+  border-left: 3px solid #82c9fc;
+  padding: .8em 1.1em;
+  border-radius: 0 8px 8px 0;
+  color: #c3d6e8;
+}
+blockquote > :last-child { margin-bottom: 0 }
+hr { margin: 2.5em 0; height: 2px; border: 0; background: #587589 }
+img { max-width: 100%; vertical-align: middle; object-fit: contain }
+img[width]:not([height]) { height: auto }
+img.large { display: block; background: #e6f2fc; margin: 1.7em auto; border-radius: 6px; height: auto }
+ul,ol { padding-left: 1.5em }
+li { margin-bottom: .55em }
+li::marker { color: #8bd1ff }
+summary { font-weight: bold; margin-bottom: .8em }
+pre,code,kbd { font: .9em/1.6 Mono, monospace }
+code,kbd { color: #cbebff; padding: .1em .3em; background: #1b3148; border-radius: 4px }
+pre,table {
+  margin: 1.9em 0;
+  border-radius: 8px;
+  background: #0c192a;
+  border: 1px solid #31495f;
+  overflow: hidden;
+}
+pre { padding: 1.25em; white-space: pre-wrap; tab-size: 4 }
+pre code { font-size: inherit; background: none; padding: 0 }
+.hljs-keyword,.hljs-tag,.hljs-name { color: #ff9aaf }
+.hljs-string,.hljs-number { color: #a9e3ca }
+.hljs-title,.hljs-type,.hljs-attr { color: #b6baff }
+.hljs-comment { color: #91a6b8 }
+table { width: 100%; border-spacing: 0; font-size: 14px; line-height: 1.5 }
+th,td { padding: 10px 12px; text-align: left; vertical-align: top }
+th { background: #203750; color: #fafcff }
+td { border-top: 1px solid #283f55 }
+tr:nth-child(even) { background: #122236 }
+[align="center"] { text-align: center }
+[align="right"] { text-align: right }
+@media(max-width: 640px) {
+  body { padding: 30px 18px; font-size: 15px }
+  h1 { font-size: 37px }
+  h2 { font-size: 27px }
+  h3 { font-size: 21px }
+  h1 + p { font-size: 16px }
+  table { font-size: 12px }
+  td,th { padding: 7px 5px }
+  pre { padding: .8em }
+  img:not(.large) { margin-bottom: 4px }
+}

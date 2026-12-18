@@ -1,0 +1,12 @@
+name: Refresh example
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  snow:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: bsommerfeld/readme-snow@v1
+        with:
+          readme: examples/README.md
